@@ -46,7 +46,8 @@ flake-parts.lib.mkFlake { inherit inputs; } {
           paths = [
             sishoPkgs.sisho
             tometPkgs.tomet
-            tometPkgs.tomet-lsp
+            inputs.tomet-convert.packages.${system}.tomet-convert
+            inputs.editors.packages.${system}.tomet-lsp
             shelfPkgs.tomet-shelf
             # `sisho check` runs `catasto check` beside `tomet` and `twrit`.
             catastoPkgs.catasto

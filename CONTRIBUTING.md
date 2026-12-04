@@ -1,4 +1,4 @@
-<!-- Generated from tmtroot/contributing.tmt. Edit that, then `tomet export .`. -->
+<!-- Generated from tmtroot/contributing.tmt. Edit that, then `tomet-convert .`. -->
 
 # Contributing to twrit
 
@@ -7,7 +7,7 @@
 - All Markdown files (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, etc.) are generated build artifacts.
 Never edit `.md` files directly.
 - Always edit the source `.tmt` files under `tmtroot/`.
-- Run `just docs` (or `tomet export .`) to regenerate Markdown files, and verify with `just docs-check`.
+- Run `just docs` (or `tomet-convert .`) to regenerate Markdown files, and verify with `just docs-check`.
 
 ## Commit Convention
 

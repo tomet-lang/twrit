@@ -1,4 +1,4 @@
-<!-- Generated from tmtroot/agents.tmt. Edit that, then `tomet export .`. -->
+<!-- Generated from tmtroot/agents.tmt. Edit that, then `tomet-convert .`. -->
 
 # Twrit
 
@@ -33,7 +33,7 @@ All Markdown files (`README.md`, `AGENTS.md`, `CLAUDE.md`) are generated build a
 
 - Never edit a `.md` file directly.
 - Always edit the corresponding `.tmt` file under `tmtroot/`.
-- Run `just docs` (or `tomet export .`) to regenerate the Markdown artifacts, and verify with `just docs-check`.
+- Run `just docs` (or `tomet-convert .`) to regenerate the Markdown artifacts, and verify with `just docs-check`.
 - Direct edits to generated `.md` files will be overwritten and will fail CI / lint checks.
 
 ## What this is
@@ -252,7 +252,7 @@ data, so they live here. `no-vocabulary` is "parse two sources differing in
 one identifier and compare the trees" -- there is no way to express that as
 parameters, so it stays in `tests/src/vocabulary.rs`. `kind-not-meta-type`
 and `generated-md-not-edited` are guarded by `tomet refactor --check` and
-`tomet export --check`, which are that project's own tools.
+`tomet-convert --check`, which are that project's own tools.
 
 None of those three are worse off for living elsewhere. A guard belongs
 next to the thing it can actually check.
@@ -293,8 +293,8 @@ Useful recipes defined in `justfile`:
 - `just build`: Builds the workspace.
 - `just test`: Runs all workspace tests.
 - `just test-suite`: Runs `twrit-tests`.
-- `just docs`: Generates derived documents via `tomet export .` and formats them.
-- `just docs-check`: Verifies `tomet check .`, `tomet format --check .`, `tomet export --check .`, and `twrit check .`.
+- `just docs`: Generates derived documents via `tomet-convert .` and formats them.
+- `just docs-check`: Verifies `tomet check .`, `tomet format --check .`, `tomet-convert --check .`, and `twrit check .`.
 
 ## Task tracking & Workspaces
 
