@@ -1,0 +1,93 @@
+::kind(changelog)
+::id(changelog-0-5-0)
+::export(type: commonmark, path: docs/changelog/0.5.0.md)
+::meta(
+  lang: en
+)
+
+@comment[Generated from tmtroot/changelog/0.5.0.tmt. Edit that, then `tomet-convert .`.]
+
+=[ 0.5.0 ]
+
+Released on 2026-12-07.
+
+==[ Breaking Changes ]
+
+- follow tomet main (Tuple, Scalar, args declarations)
+- follow tomet 0.4 and the ::elements map form
+- follow tomet's ::name declarations and bump to 0.3.0
+
+==[ Features ]
+
+- @strong[tomet]: follow tomet v0.6.0
+- add script guard execution and why contextual reporting
+- @strong[rust]: add dependencies guard and @rust.crate support
+- @strong[cli]: add --version
+- @strong[python]: implement twrit-python with door and python-api guards
+- @strong[rust]: add rust-api guard and extraction command
+- @strong[writ]: adapt rule collection to latest tomet AST List variant
+- @strong[repo]: initialize colocated jj, add deno, and generate AGENTS.md from tmtroot
+- @strong[twrit]: implement placement guard for directory structure enforcement
+- @strong[twrit]: \`door` — where a capability is allowed, and everyone else held to not having it
+- @strong[twrit]: a guard that points at nothing fails the check
+- @strong[twrit]: \`twrit list` -- every rule, and who holds it
+- @strong[twrit]: say how many rules exist, and how many nothing holds
+- @strong[twrit]: read \`\@rule(id)`, and resolve names instead of matching them
+- @strong[twrit]: a library, tests, and a summary line that says what ran
+- @strong[twrit]: enforce \`@pure`, and draw the line this tool sits on
+- @strong[twrit]: enforce \`crate-layering` from a repository's writs
+
+==[ Fixes ]
+
+- @strong[writ]: follow latest tomet, traverse nested sections for rules, and update fixtures
+- @strong[editorconfig]: the extension is \`.tmt\`, not \`.tm`
+- @strong[pure]: the closure is the resolved one, and the allowlist is checked both ways
+
+==[ Performance ]
+
+- @strong[rust]: parallelise api and door checks with rayon and jobserver-gate, use nodeps metadata
+- @strong[rust]: cache cargo metadata queries per flavour
+- @strong[core]: eliminate repeated string allocation and optimize output formatting
+- @strong[cli]: configure release profile and mimalloc
+
+==[ Other ]
+
+- format workspace
+- take tomet-convert and tomet-lsp from their own repos
+- migrate schemas to 0.1.0 and update tomet deps
+- @strong[schema]: flatten tmtroot/schema directory and sync catasto@1.0.0.blueprint.ctmt
+- @strong[deps]: follow tomet 115afe91, sync commonfiles, and update flake.lock
+- update flake.lock, Cargo.lock, and catasto.lock
+- follow tomet 0.5 layout, syntax, and shared vocabularies
+- follow tomet main (File, declarations, vault.config.tmt)
+- take the common files through catasto, and the Nix CI from commonfiles
+- @strong[deps]: take sisho fa6391e8, and with it the catasto and tomet 52980203
+- @strong[deps]: take tomet 52980203
+- bump the workspace to 0.4.0
+- @strong[nix]: take sisho main, which brings tomet 0.4 and catasto
+- @strong[flake]: update sisho input
+- @strong[just]: drop the twrit api call that twrit check --fix covers
+- @strong[docs]: remove the generated API doc of a crate that no longer exists
+- @strong[just]: run docs and docs-check through sisho
+- @strong[nix]: update the sisho pin
+- @strong[nix]: update the sisho pin to the revision that CI builds
+- @strong[nix]: take tomet and tomet-shelf from sisho
+- follow the rename of tomet-book to tomet-shelf
+- version 0.2.0
+- @strong[architecture]: extract twrit-core, add twrit-generic with mentions guard, and modularize CLI
+- clean up code formatting and initialize feature doc stubs
+- @strong[api]: enable self-hosting api docs generation and add root writ
+- @strong[agents]: note jj --no-pager and unfamiliar-changes rules
+- @strong[repo]: add readme, contributing, and tmtbook config
+- add GitHub Actions workflow with Cachix cache and update tomet-book input
+- @strong[nix]: configure cachix binary cache and update tomet input
+- @strong[repo]: restructure into app/, crates/twrit, and crates/twrit-rust
+- standardize workspace configuration and update tomet dependencies
+- add tomet-book to devShell and sync lockfiles
+- remove .cargo/config.toml from tracking
+- use github: flake input shorthand and update author
+- add MIT OR Apache-2.0 dual license
+- \`docs/\` becomes \`tmtroot/`
+- fold writ-entry-shape and delete it
+- AGENTS.md describes the shape the tool actually reads
+- @strong[agents]: write down what a writ is, and how to trust a guard
