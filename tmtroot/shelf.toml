@@ -1,8 +1,0 @@
-[book]
-title = "twrit docs"
-lang  = "en"
-dest  = "dist"
-
-[build]
-base  = "/twrit"
-kinds = ["*", "!config", "!index"]
