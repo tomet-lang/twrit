@@ -16,7 +16,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use tomet_ast::{Block, ElementView, Entry, File, Group, Tuple, Value};
+use tomet_ast::{Block, Document, ElementView, Entry, MetaGroup, Tuple, Value};
 use tomet_load::Vault;
 use tomet_scalar::Scalar;
 use tomet_semantics::{Bindings, ElementKind};
@@ -25,7 +25,7 @@ use tomet_semantics::{Bindings, ElementKind};
 /// rule came from rather than just the rule.
 pub struct Writ {
     pub path: PathBuf,
-    pub doc: File,
+    pub doc: Document,
     bindings: Bindings,
 }
 
@@ -277,7 +277,7 @@ impl Writ {
             ),
         };
 
-        let Some(Group(group)) = &view.data.value else {
+        let Some(MetaGroup(group)) = &view.data.meta else {
             anyhow::bail!(
                 "{}: `@rule({id})` has no `{{...}}` group, so it declares neither a guard nor \
                  parameters",
@@ -355,7 +355,7 @@ impl Writ {
 }
 
 fn render_blocks(blocks: &[Block]) -> String {
-    tomet_printer::document_to_tm(&File::new(
+    tomet_printer::document_to_tmt(&Document::new(
         Vec::new(),
         blocks.to_vec(),
         tomet_span::Span::dummy(),
@@ -434,7 +434,7 @@ fn collect_rule_elements<'a>(
             Block::List(list) => {
                 collect_rule_list(list, is_rule, out);
             }
-            Block::Paragraph(_) | Block::Hole(_) | Block::TypeSeat(_) | Block::Interp(_) => {}
+            Block::Paragraph(_) | Block::Hole(_) | Block::TypeSlot(_) | Block::Expr(_) => {}
         }
     }
 }

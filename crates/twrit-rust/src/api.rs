@@ -14,10 +14,10 @@ use std::path::{Path, PathBuf};
 use crate::metadata::{self, Flavour};
 use anyhow::{Context, Result};
 use rayon::prelude::*;
-use tomet_ast::{Block, File, Inline, Paragraph, Section, Text, Tuple, Value};
+use tomet_ast::{Block, Document, Inline, Paragraph, Section, Text, Tuple, Value};
 use tomet_scalar::Scalar;
 use tomet_span::Span;
-use tomet_tree::declaration_new;
+use tomet_tree::attribute_new;
 use twrit_core::writ::Rule;
 use twrit_core::{Outcome, plural};
 
@@ -43,12 +43,12 @@ pub struct RustCrateSource {
     pub dependents: Vec<String>,
 }
 
-/// Extracts documentation for a single Rust source code string into a Tomet [`File`].
+/// Extracts documentation for a single Rust source code string into a Tomet [`Document`].
 pub fn extract_file_doc(
     crate_name: &str,
     source: &str,
     options: &RustExtractOptions,
-) -> Result<File> {
+) -> Result<Document> {
     let mut files = HashMap::new();
     let root_file = PathBuf::from("src/lib.rs");
     files.insert(root_file.clone(), source.to_string());
@@ -64,11 +64,11 @@ pub fn extract_file_doc(
     extract_crate_doc(&crate_source, options)
 }
 
-/// Extracts documentation from an entire Rust crate into a single unified Tomet [`File`].
+/// Extracts documentation from an entire Rust crate into a single unified Tomet [`Document`].
 pub fn extract_crate_doc(
     crate_source: &RustCrateSource,
     options: &RustExtractOptions,
-) -> Result<File> {
+) -> Result<Document> {
     let root_content = crate_source
         .files
         .get(&crate_source.root_file)
@@ -86,7 +86,7 @@ pub fn extract_crate_doc(
     let mut header = Vec::new();
 
     // 1. Header declarations: ::kind(api) and ::meta( crate: "...", dependencies: (...), dependents: (...) )
-    let mut kind_decl = declaration_new("kind");
+    let mut kind_decl = attribute_new("kind");
     kind_decl.data.args = Some(Tuple::from_unnamed([Value::Scalar(Scalar::Text(
         "api".to_string(),
     ))]));
@@ -119,7 +119,7 @@ pub fn extract_crate_doc(
         ),
     ];
 
-    let mut meta_decl = declaration_new("meta");
+    let mut meta_decl = attribute_new("meta");
     meta_decl.data.args = Some(Tuple::from_named(meta_pairs));
     header.push(meta_decl);
 
@@ -146,7 +146,7 @@ pub fn extract_crate_doc(
 
     collector.process_items(&file_ast.items, &crate_source.root_file, 2, &mut blocks)?;
 
-    Ok(File::new(header, blocks, dummy()))
+    Ok(Document::new(header, blocks, dummy()))
 }
 
 struct CrateItemCollector<'a> {
@@ -468,7 +468,7 @@ fn parse_doc_to_blocks(doc_text: &str, parent_level: usize) -> Vec<Block> {
     if trimmed.is_empty() {
         return Vec::new();
     }
-    let mut blocks = match tomet_ast_parser::parse_file(trimmed) {
+    let mut blocks = match tomet_ast_parser::parse_document(trimmed) {
         Ok(doc) => doc.body,
         Err(_) => vec![Block::Paragraph(Paragraph::new(
             vec![Inline::Text(Text::new(trimmed, dummy()))],
@@ -530,9 +530,9 @@ fn text(s: &str) -> Inline {
     Inline::Text(Text::new(s, dummy()))
 }
 
-/// Formats a parsed AST [`File`] into a formatted Tomet string.
-pub fn format_document(doc: &File) -> String {
-    tomet_printer::document_to_tm(doc)
+/// Formats a parsed AST [`Document`] into a formatted Tomet string.
+pub fn format_document(doc: &Document) -> String {
+    tomet_printer::document_to_tmt(doc)
 }
 
 // -----------------------------------------------------------------------------
@@ -819,7 +819,7 @@ fn private_helper() {}
         let doc = extract_file_doc("my-crate", src, &RustExtractOptions::default()).unwrap();
         assert!(!doc.body.is_empty());
 
-        let printed = tomet_printer::document_to_tm(&doc);
+        let printed = tomet_printer::document_to_tmt(&doc);
         assert!(printed.contains("=[my-crate]"));
         assert!(printed.contains("Top level module documentation."));
         assert!(printed.contains("==[Structs]"));
@@ -838,7 +838,7 @@ struct PrivateStruct;
 fn private_helper() {}
 "#;
         let doc = extract_file_doc("my-crate", src, &RustExtractOptions { private: true }).unwrap();
-        let printed = tomet_printer::document_to_tm(&doc);
+        let printed = tomet_printer::document_to_tmt(&doc);
         assert!(printed.contains("PrivateStruct"));
         assert!(printed.contains("private_helper"));
     }
@@ -852,7 +852,7 @@ pub struct HiddenStruct;
 pub struct VisibleStruct;
 "#;
         let doc = extract_file_doc("my-crate", src, &RustExtractOptions::default()).unwrap();
-        let printed = tomet_printer::document_to_tm(&doc);
+        let printed = tomet_printer::document_to_tmt(&doc);
         assert!(!printed.contains("HiddenStruct"));
         assert!(printed.contains("VisibleStruct"));
     }
@@ -878,7 +878,7 @@ pub fn sub_fn() {}
         };
 
         let doc = extract_crate_doc(&crate_source, &RustExtractOptions::default()).unwrap();
-        let printed = tomet_printer::document_to_tm(&doc);
+        let printed = tomet_printer::document_to_tmt(&doc);
         assert!(printed.contains("Module sub"));
         assert!(printed.contains("Submodule documentation."));
         assert!(printed.contains("fn sub_fn"));
@@ -901,7 +901,7 @@ pub fn sub_fn() {}
 pub fn run() {}
 "#;
         let doc = extract_file_doc("tomet-test", src, &RustExtractOptions::default()).unwrap();
-        let printed = tomet_printer::document_to_tm(&doc);
+        let printed = tomet_printer::document_to_tmt(&doc);
         assert!(printed.contains("@callout(info)"));
         assert!(printed.contains("Important invariant."));
         assert!(printed.contains("- First item"));

@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use rustpython_ast::{Arguments, Expr, ExprConstant, Mod, Stmt};
 use rustpython_parser::{Mode, parse};
-use tomet_ast::{Block, File, Inline, Paragraph, Section, Text, Tuple, Value};
+use tomet_ast::{Block, Document, Inline, Paragraph, Section, Text, Tuple, Value};
 use tomet_scalar::Scalar;
 use tomet_span::Span;
-use tomet_tree::declaration_new;
+use tomet_tree::attribute_new;
 use twrit_core::writ::{Rule, string_list};
 use twrit_core::{Outcome, plural};
 
@@ -182,12 +182,12 @@ fn parse_doc_to_blocks(doc: &str) -> Vec<Block> {
     blocks
 }
 
-/// Extracts documentation for a Python module into a Tomet [`File`].
+/// Extracts documentation for a Python module into a Tomet [`Document`].
 pub fn extract_module_doc(
     module_name: &str,
     source: &str,
     options: &PythonExtractOptions,
-) -> Result<File> {
+) -> Result<Document> {
     let ast = parse(source, Mode::Module, module_name)
         .map_err(|e| anyhow::anyhow!("failed to parse Python source for {module_name}: {e}"))?;
 
@@ -198,7 +198,7 @@ pub fn extract_module_doc(
     let mut header = Vec::new();
 
     // 1. Header: ::kind(api) and ::meta( module: "..." )
-    let mut kind_decl = declaration_new("kind");
+    let mut kind_decl = attribute_new("kind");
     kind_decl.data.args = Some(Tuple::from_unnamed([Value::Scalar(Scalar::Text(
         "api".to_string(),
     ))]));
@@ -208,7 +208,7 @@ pub fn extract_module_doc(
         "module".to_string(),
         Value::Scalar(Scalar::Text(module_name.to_string())),
     )];
-    let mut meta_decl = declaration_new("meta");
+    let mut meta_decl = attribute_new("meta");
     meta_decl.data.args = Some(Tuple::from_named(meta_pairs));
     header.push(meta_decl);
 
@@ -273,12 +273,12 @@ pub fn extract_module_doc(
         }
     }
 
-    Ok(File::new(header, blocks, dummy()))
+    Ok(Document::new(header, blocks, dummy()))
 }
 
 /// Formats a Tomet document into a formatted `.tmt` string.
-pub fn format_document(doc: &File) -> String {
-    tomet_printer::document_to_tm(doc)
+pub fn format_document(doc: &Document) -> String {
+    tomet_printer::document_to_tmt(doc)
 }
 
 /// Discovers Python files in the repository according to configuration.
@@ -445,9 +445,9 @@ class Calculator:
         assert!(formatted.contains(r#"===[def compute(self, op, \*args)]"#));
         assert!(!formatted.contains("_private_method"));
 
-        // Verify that escaped headings round-trip cleanly when parsed back via parse_file
-        let parsed =
-            tomet_ast_parser::parse_file(&formatted).expect("failed to parse formatted file back");
+        // Verify that escaped headings round-trip cleanly when parsed back via parse_document
+        let parsed = tomet_ast_parser::parse_document(&formatted)
+            .expect("failed to parse formatted file back");
         fn collect_section_titles(blocks: &[Block]) -> Vec<String> {
             let mut titles = Vec::new();
             for b in blocks {
