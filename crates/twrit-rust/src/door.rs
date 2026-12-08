@@ -17,7 +17,6 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use rayon::prelude::*;
 
 use crate::metadata::{self, Flavour};
 use crate::purity::grep_sources;
@@ -94,39 +93,35 @@ pub fn check(rule: &Rule, workspace_root: &Path) -> Result<Outcome> {
     let root = metadata.workspace_root.as_std_path();
     let packages: Vec<_> = metadata.workspace_packages().into_iter().collect();
 
-    let results: Vec<(Vec<String>, bool)> = packages
-        .par_iter()
-        .map(|package| {
-            let _token = jobserver_gate::acquire();
-            let Some(dir) = package
-                .manifest_path
-                .as_std_path()
-                .parent()
-                .and_then(|d| d.strip_prefix(root).ok())
-                .map(|d| d.to_string_lossy().replace('\\', "/"))
-            else {
-                return (Vec::new(), false);
-            };
-            if !door.covers(&dir) {
-                return (Vec::new(), false);
-            }
-            if door.allowed.contains(&dir) {
-                return (Vec::new(), true);
-            }
-            let mut v = Vec::new();
-            for name in &door.names {
-                if let Ok(files) = grep_sources(workspace_root, &dir, name) {
-                    for file in files {
-                        v.push(format!(
-                            "{} is not a {name} door, and names it in {file}",
-                            package.name
-                        ));
-                    }
+    let results: Vec<(Vec<String>, bool)> = jobserver_pool::map(&packages, |package| {
+        let Some(dir) = package
+            .manifest_path
+            .as_std_path()
+            .parent()
+            .and_then(|d| d.strip_prefix(root).ok())
+            .map(|d| d.to_string_lossy().replace('\\', "/"))
+        else {
+            return (Vec::new(), false);
+        };
+        if !door.covers(&dir) {
+            return (Vec::new(), false);
+        }
+        if door.allowed.contains(&dir) {
+            return (Vec::new(), true);
+        }
+        let mut v = Vec::new();
+        for name in &door.names {
+            if let Ok(files) = grep_sources(workspace_root, &dir, name) {
+                for file in files {
+                    v.push(format!(
+                        "{} is not a {name} door, and names it in {file}",
+                        package.name
+                    ));
                 }
             }
-            (v, true)
-        })
-        .collect();
+        }
+        (v, true)
+    });
 
     let mut violations = Vec::new();
     let mut checked = 0;

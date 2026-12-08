@@ -333,7 +333,6 @@ pub fn check(root: &Path, guards: &[Guard]) -> Result<Report> {
             writ::Guard::Runs(_) | writ::Guard::Test(_) | writ::Guard::None(_) => continue,
         }
     }
-    jobserver_gate::reclaim_implicit_token();
 
     Ok(Report {
         root: root.to_path_buf(),

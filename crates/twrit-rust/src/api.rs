@@ -13,7 +13,6 @@ use std::path::{Path, PathBuf};
 
 use crate::metadata::{self, Flavour};
 use anyhow::{Context, Result};
-use rayon::prelude::*;
 use tomet_ast::{Block, Document, Inline, Paragraph, Section, Text, Tuple, Value};
 use tomet_scalar::Scalar;
 use tomet_span::Span;
@@ -723,10 +722,7 @@ pub fn check(rule: &Rule, root: &Path) -> Result<Outcome> {
         private: cfg.private,
     };
 
-    let violations: Vec<String> = crates
-        .par_iter()
-        .flat_map(|(name, crate_source)| {
-            let _token = jobserver_gate::acquire();
+    let violations: Vec<String> = jobserver_pool::map(&crates, |(name, crate_source)| {
             let doc = match extract_crate_doc(crate_source, &options) {
                 Ok(doc) => doc,
                 Err(e) => {
@@ -756,6 +752,8 @@ pub fn check(rule: &Rule, root: &Path) -> Result<Outcome> {
                 }
             }
         })
+        .into_iter()
+        .flatten()
         .collect();
 
     let scope = plural(crates.len(), "crate");
@@ -778,17 +776,15 @@ pub fn generate_to(out_dir: &Path, private: bool, root: &Path) -> Result<usize> 
         fs::create_dir_all(out_dir)?;
     }
 
-    crates
-        .par_iter()
-        .map(|(name, crate_source)| {
-            let _token = jobserver_gate::acquire();
-            let doc = extract_crate_doc(crate_source, &options)?;
-            let formatted = format_document(&doc);
-            let out_file = out_dir.join(format!("{name}.tmt"));
-            fs::write(&out_file, formatted)?;
-            Ok(())
-        })
-        .collect::<Result<Vec<()>>>()?;
+    jobserver_pool::map(&crates, |(name, crate_source)| {
+        let doc = extract_crate_doc(crate_source, &options)?;
+        let formatted = format_document(&doc);
+        let out_file = out_dir.join(format!("{name}.tmt"));
+        fs::write(&out_file, formatted)?;
+        Ok(())
+    })
+    .into_iter()
+    .collect::<Result<Vec<()>>>()?;
 
     Ok(crates.len())
 }

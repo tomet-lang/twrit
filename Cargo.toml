@@ -28,7 +28,7 @@ twrit-generic = { path = "crates/twrit-generic" }
 twrit-python  = { path = "crates/twrit-python" }
 twrit-rust    = { path = "crates/twrit-rust" }
 
-jobserver-gate = { git = "https://github.com/tomet-lang/jobserver-gate.git" }
+jobserver-pool = { git = "https://github.com/tomet-lang/jobserver-pool.git" }
 
 #= Tomet
 tomet-ast        = { git = "https://github.com/tomet-lang/tomet.git", tag = "v0.6.0" }
@@ -48,7 +48,6 @@ cargo_metadata    = "0.23"
 clap              = { version = "4.6", features = ["derive"] }
 ignore            = "0.4"
 mimalloc          = { version = "0.1", default-features = false }
-rayon             = "1"
 rustpython-ast    = "0.4"
 rustpython-parser = "0.4"
 syn               = { version = "2.0", features = ["full", "visit"] }
