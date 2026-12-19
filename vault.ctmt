@@ -11,7 +11,7 @@
     blank_before: true
     blank_after: true
   )
-  list: (multiline.style.content: "box")
+  list: (multiline.style.content: "pipe")
   code: (fence.lines: "marked")
   map: (
     align_values: true
@@ -23,7 +23,7 @@
     table:   (adjust_width: auto, max_col_width: 50)
     link:    (no_space: true, group_order: "[]()")
     quote:   (always_newline: true)
-    callout: (style: (content: block))
+    callout: (style: (content: pipe))
 ))
 ::field(
   aliases:    (type: list, always_newline: true)
