@@ -1,4 +1,4 @@
-::kind(config)
+::kind(vault)
 ::id(config-fixture-vault)
 
 /* The vault every fixture belongs to.

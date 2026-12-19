@@ -48,7 +48,7 @@ impl Door {
         let mut allowed = Vec::new();
         let mut within = Vec::new();
 
-        for (key, value) in entries.keyed() {
+        for (key, value) in twrit_core::writ::keyed_values(entries, "`door`")? {
             match key.as_ref() {
                 "names" => names = string_list(value, "`door`", &key)?,
                 "allowed" => allowed = string_list(value, "`door`", &key)?,

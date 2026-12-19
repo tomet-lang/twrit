@@ -51,17 +51,17 @@ impl Layers {
         })?;
 
         let mut patterns = Vec::new();
-        for (key, value) in declared.keyed() {
+        for (key, value) in twrit_core::writ::keyed_values(declared, "`layers`")? {
             let layer: u32 = key
                 .parse()
                 .with_context(|| format!("`layers` key `{key}` is not a layer number"))?;
             let Value::Tuple(tuple) = value else {
                 anyhow::bail!("`layers`'s `{key}` is not a list");
             };
-            if !tuple.has_no_named() {
+            if !tuple.has_no_bindings() {
                 anyhow::bail!("`layers`'s `{key}` is not a list");
             }
-            for item in tuple.values() {
+            for item in tuple.unnamed() {
                 match item {
                     Value::Scalar(Scalar::Text(glob)) => {
                         patterns.push((layer, Pattern::Dir(glob.clone())));

@@ -55,7 +55,7 @@ impl PythonApiConfig {
         let mut packages = Vec::new();
         let mut private = false;
 
-        for (key, val) in entries.keyed() {
+        for (key, val) in twrit_core::writ::keyed_values(entries, "`api`")? {
             match key.as_ref() {
                 "out" => {
                     let Value::Scalar(Scalar::Text(s)) = val else {
@@ -199,7 +199,7 @@ pub fn extract_module_doc(
 
     // 1. Header: ::kind(api) and ::meta( module: "..." )
     let mut kind_decl = attribute_new("kind");
-    kind_decl.data.args = Some(Tuple::from_unnamed([Value::Scalar(Scalar::Text(
+    kind_decl.args = Some(Tuple::from_unnamed([Value::Scalar(Scalar::Text(
         "api".to_string(),
     ))]));
     header.push(kind_decl);
@@ -209,7 +209,7 @@ pub fn extract_module_doc(
         Value::Scalar(Scalar::Text(module_name.to_string())),
     )];
     let mut meta_decl = attribute_new("meta");
-    meta_decl.data.args = Some(Tuple::from_named(meta_pairs));
+    meta_decl.args = Some(Tuple::from_named(meta_pairs));
     header.push(meta_decl);
 
     let mut blocks = Vec::new();

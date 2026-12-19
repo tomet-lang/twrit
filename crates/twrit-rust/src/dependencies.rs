@@ -37,7 +37,7 @@ impl Dependencies {
         let mut target_crate = None;
         let mut allowed = None;
 
-        for (key, value) in entries.keyed() {
+        for (key, value) in twrit_core::writ::keyed_values(entries, "`dependencies`")? {
             match key.as_ref() {
                 "crate" => target_crate = Some(rule.as_crate(value)?),
                 "allow" => allowed = Some(rule.as_crate_list(value, "`dependencies`", "allow")?),

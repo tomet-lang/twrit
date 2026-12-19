@@ -86,7 +86,7 @@ pub fn extract_crate_doc(
 
     // 1. Header declarations: ::kind(api) and ::meta( crate: "...", dependencies: (...), dependents: (...) )
     let mut kind_decl = attribute_new("kind");
-    kind_decl.data.args = Some(Tuple::from_unnamed([Value::Scalar(Scalar::Text(
+    kind_decl.args = Some(Tuple::from_unnamed([Value::Scalar(Scalar::Text(
         "api".to_string(),
     ))]));
     header.push(kind_decl);
@@ -119,7 +119,7 @@ pub fn extract_crate_doc(
     ];
 
     let mut meta_decl = attribute_new("meta");
-    meta_decl.data.args = Some(Tuple::from_named(meta_pairs));
+    meta_decl.args = Some(Tuple::from_named(meta_pairs));
     header.push(meta_decl);
 
     let mut blocks = Vec::new();
@@ -558,7 +558,7 @@ impl RustApiConfig {
         let mut out_str = None;
         let mut private = false;
 
-        for (k, v) in entries.keyed() {
+        for (k, v) in twrit_core::writ::keyed_values(entries, "`rust_api`")? {
             match k.as_ref() {
                 "out" => {
                     let Value::Scalar(Scalar::Text(s)) = v else {

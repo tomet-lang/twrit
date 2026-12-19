@@ -41,7 +41,7 @@ impl Placement {
         let mut within = rule_dir.to_path_buf();
         let mut allow = Vec::new();
 
-        for (key, value) in entries.keyed() {
+        for (key, value) in twrit_core::writ::keyed_values(entries, "`placement`")? {
             match key.as_ref() {
                 "within" => {
                     let Value::Scalar(Scalar::Text(s)) = value else {

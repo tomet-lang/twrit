@@ -81,6 +81,14 @@ Returns an error rather than skipping anything it cannot read: a rule
 half-understood is worse than a rule that refuses to run, because the
 half it dropped is exactly where a violation would hide.
 
+====[fn keyed_values]
+
+Every entry of a rule parameter's tuple with its key: an unnamed entry by its position, a
+named one by its name.
+
+A parameter holds values. An entry written as a scope (`key { ... }`) is refused rather than
+skipped, for the same reason as in \[`string_list_map`\].
+
 ==[Structs]
 
 ===[struct Outcome]

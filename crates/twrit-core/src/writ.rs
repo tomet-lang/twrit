@@ -16,7 +16,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use tomet_ast::{Block, Document, ElementView, Entry, MetaGroup, Tuple, Value};
+use tomet_ast::{Block, Document, ElementView, Tuple, Value};
 use tomet_load::Vault;
 use tomet_scalar::Scalar;
 use tomet_semantics::{Bindings, ElementKind};
@@ -82,13 +82,17 @@ impl Guard {
                 tuple.len()
             );
         }
-        let entry = tuple.nth(0).expect("checked len == 1");
-        let Some(key) = entry.name() else {
+        let Some((key, value)) = tuple
+            .bindings()
+            .entries()
+            .next()
+            .and_then(|(key, member)| Some((key.as_name()?, member.as_value()?)))
+        else {
             anyhow::bail!(
                 "`@rule({id})`'s `guard` holds an unnamed entry; it names one holder as `key: value`"
             );
         };
-        let text = match entry.value() {
+        let text = match value {
             Value::Scalar(Scalar::Text(s)) => s.clone(),
             Value::Scalar(Scalar::None) if key == "none" => String::new(),
             other => anyhow::bail!("`@rule({id})`'s `guard: {key}` is not a string: {other:?}"),
@@ -122,7 +126,7 @@ pub struct Rule {
     pub description: Option<String>,
     /// Which writ it came from, so a violation can name the file.
     pub path: PathBuf,
-    group: Vec<Entry>,
+    group: tomet_ast::Bindings,
     bindings: Bindings,
 }
 
@@ -133,22 +137,19 @@ impl Rule {
     /// is what makes a dropped blank line a parse error instead of a
     /// declaration nobody owns.
     pub fn map(&self, key: &str) -> Option<&Tuple> {
-        self.group.iter().find_map(|entry| match entry {
-            Entry::Pair(k, Value::Tuple(tuple)) if k == key => Some(tuple),
+        match self.group.get_value(key)? {
+            Value::Tuple(tuple) => Some(tuple),
             _ => None,
-        })
+        }
     }
 
     /// A top-level entry value from this rule's own group.
     pub fn get(&self, key: &str) -> Option<&Value> {
-        self.group.iter().find_map(|entry| match entry {
-            Entry::Pair(k, v) if k == key => Some(v),
-            _ => None,
-        })
+        self.group.get_value(key)
     }
 
     /// All entries declared in this rule's `{...}` group.
-    pub fn group(&self) -> &[Entry] {
+    pub fn group(&self) -> &tomet_ast::Bindings {
         &self.group
     }
 
@@ -172,7 +173,7 @@ impl Rule {
         match &el.data.args {
             None => anyhow::bail!("`@rust.crate` carries no crate name"),
             Some(args) if args.is_empty() => anyhow::bail!("`@rust.crate` carries no crate name"),
-            Some(args) if args.len() == 1 && args.has_no_named() => match args.nth_unnamed(0) {
+            Some(args) if args.len() == 1 && args.has_no_bindings() => match args.nth_unnamed(0) {
                 Some(Value::Scalar(Scalar::Text(name))) => Ok(name.clone()),
                 _ => anyhow::bail!("`@rust.crate`'s argument is not a crate name: {args:?}"),
             },
@@ -185,10 +186,10 @@ impl Rule {
         let Value::Tuple(tuple) = value else {
             anyhow::bail!("{what}'s `{key}` is not a list");
         };
-        if !tuple.has_no_named() {
+        if !tuple.has_no_bindings() {
             anyhow::bail!("{what}'s `{key}` is not a list");
         }
-        tuple.values().map(|item| self.as_crate(item)).collect()
+        tuple.unnamed().map(|item| self.as_crate(item)).collect()
     }
 }
 
@@ -264,7 +265,7 @@ impl Writ {
                 "{}: a `@rule` carries no id; the heading is prose and cannot serve as one",
                 self.path.display()
             ),
-            Some(args) if args.len() == 1 && args.has_no_named() => match args.nth_unnamed(0) {
+            Some(args) if args.len() == 1 && args.has_no_bindings() => match args.nth_unnamed(0) {
                 Some(Value::Scalar(Scalar::Text(id))) => id.clone(),
                 _ => anyhow::bail!(
                     "{}: `@rule`'s id is not a bare name: {args:?}",
@@ -277,7 +278,7 @@ impl Writ {
             ),
         };
 
-        let Some(MetaGroup(group)) = &view.data.meta else {
+        let Some(group) = &view.data.meta else {
             anyhow::bail!(
                 "{}: `@rule({id})` has no `{{...}}` group, so it declares neither a guard nor \
                  parameters",
@@ -285,19 +286,13 @@ impl Writ {
             );
         };
 
-        let guard_val = group
-            .iter()
-            .find_map(|entry| match entry {
-                Entry::Pair(k, v) if k == "guard" => Some(v),
-                _ => None,
-            })
-            .with_context(|| {
-                format!(
-                    "{}: `@rule({id})` declares no `guard`; \
+        let guard_val = group.get_value("guard").with_context(|| {
+            format!(
+                "{}: `@rule({id})` declares no `guard`; \
                      write `guard: ( none: \"...\" )` when nothing holds it yet",
-                    self.path.display()
-                )
-            })?;
+                self.path.display()
+            )
+        })?;
 
         let Value::Tuple(guard) = guard_val else {
             anyhow::bail!(
@@ -312,10 +307,7 @@ impl Writ {
             .map(render_blocks)
             .filter(|s| !s.is_empty());
 
-        let why = match group.iter().find_map(|entry| match entry {
-            Entry::Pair(k, v) if k == "why" => Some(v),
-            _ => None,
-        }) {
+        let why = match group.get_value("why") {
             Some(Value::Blocks(blocks)) => {
                 let rendered = render_blocks(blocks);
                 anyhow::ensure!(
@@ -385,11 +377,11 @@ pub fn string_list(value: &Value, what: &str, key: &str) -> Result<Vec<String>> 
     let Value::Tuple(tuple) = value else {
         anyhow::bail!("{what}'s `{key}` is not a list");
     };
-    if !tuple.has_no_named() {
+    if !tuple.has_no_bindings() {
         anyhow::bail!("{what}'s `{key}` is not a list");
     }
     tuple
-        .values()
+        .unnamed()
         .map(|item| match item {
             Value::Scalar(Scalar::Text(s)) => Ok(s.clone()),
             other => anyhow::bail!("{what}'s `{key}` holds a non-string entry: {other:?}"),
@@ -403,13 +395,30 @@ pub fn string_list(value: &Value, what: &str, key: &str) -> Result<Vec<String>> 
 /// half-understood is worse than a rule that refuses to run, because the
 /// half it dropped is exactly where a violation would hide.
 pub fn string_list_map(tuple: &Tuple, what: &str) -> Result<Vec<(String, Vec<String>)>> {
-    tuple
-        .keyed()
-        .map(|(key, value)| {
-            let items = string_list(value, what, &key)?;
-            Ok((key.into_owned(), items))
-        })
+    keyed_values(tuple, what)?
+        .into_iter()
+        .map(|(key, value)| Ok((key.clone(), string_list(value, what, &key)?)))
         .collect()
+}
+
+/// Every entry of a rule parameter's tuple with its key: an unnamed entry by its position, a
+/// named one by its name.
+///
+/// A parameter holds values. An entry written as a scope (`key { ... }`) is refused rather than
+/// skipped, for the same reason as in [`string_list_map`].
+pub fn keyed_values<'a>(tuple: &'a Tuple, what: &str) -> Result<Vec<(String, &'a Value)>> {
+    let positional = tuple
+        .unnamed()
+        .enumerate()
+        .map(|(position, value)| Ok((position.to_string(), value)));
+    let named = tuple.bindings().entries().map(|(key, member)| {
+        let key = key.to_string();
+        match member.as_value() {
+            Some(value) => Ok((key, value)),
+            None => anyhow::bail!("{what}'s `{key}` is a scope; write it as `{key}: value`"),
+        }
+    });
+    positional.chain(named).collect()
 }
 
 fn collect_rule_elements<'a>(

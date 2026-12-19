@@ -20,10 +20,8 @@ impl TempTestDir {
         let fixtures_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         #[cfg(unix)]
         {
-            let _ = std::os::unix::fs::symlink(
-                fixtures_dir.join("vault.config.tmt"),
-                dir.join("vault.config.tmt"),
-            );
+            let _ =
+                std::os::unix::fs::symlink(fixtures_dir.join("vault.ctmt"), dir.join("vault.ctmt"));
             let _ = std::os::unix::fs::symlink(fixtures_dir.join(".tomet"), dir.join(".tomet"));
         }
 

@@ -29,7 +29,7 @@ pub fn check(rule: &Rule, root: &Path) -> Result<Outcome> {
     // 2. Read optional configuration parameters (e.g. within)
     let mut within_patterns = Vec::new();
     if let Some(entries) = rule.map("mentions") {
-        for (key, val) in entries.keyed() {
+        for (key, val) in twrit_core::writ::keyed_values(entries, "`mentions`")? {
             match key.as_ref() {
                 "within" => within_patterns = string_list(val, "`mentions`", &key)?,
                 other => anyhow::bail!("`mentions` does not know the key `{other}`"),
@@ -109,7 +109,7 @@ pub fn check(rule: &Rule, root: &Path) -> Result<Outcome> {
 }
 
 fn rule_id(args: Option<&Tuple>) -> Option<&str> {
-    let args = args.filter(|t| t.len() == 1 && t.has_no_named())?;
+    let args = args.filter(|t| t.len() == 1 && t.has_no_bindings())?;
     match args.nth_unnamed(0)? {
         Value::Scalar(Scalar::Text(id)) => Some(id.as_str()),
         _ => None,

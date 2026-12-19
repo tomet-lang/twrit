@@ -54,7 +54,7 @@ impl Pure {
         let mut allow_external = Vec::new();
         let mut forbid = Vec::new();
 
-        for (key, value) in entries.keyed() {
+        for (key, value) in twrit_core::writ::keyed_values(entries, "`purity`")? {
             match key.as_ref() {
                 "crates" => crates = read_target_crates(rule, value)?,
                 "forbid" => forbid = string_list(value, "`pure`", &key)?,
@@ -76,11 +76,11 @@ fn read_target_crates(rule: &Rule, value: &Value) -> Result<Vec<TargetCrate>> {
     let Value::Tuple(tuple) = value else {
         anyhow::bail!("`pure`'s `crates` is not a list");
     };
-    if !tuple.has_no_named() {
+    if !tuple.has_no_bindings() {
         anyhow::bail!("`pure`'s `crates` is not a list");
     }
     tuple
-        .values()
+        .unnamed()
         .map(|item| match item {
             Value::Scalar(Scalar::Text(dir)) => Ok(TargetCrate::Dir(dir.clone())),
             Value::Element(_) => Ok(TargetCrate::Name(rule.as_crate(item)?)),
