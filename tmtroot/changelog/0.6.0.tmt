@@ -1,0 +1,24 @@
+::kind(changelog)
+
+::id(changelog-0-6-0)
+
+::export(type: commonmark, path: docs/changelog/0.6.0.md)
+
+::meta(
+  lang: en
+)
+
+@comment[Generated from tmtroot/changelog/0.6.0.tmt. Edit that, then `tomet-convert .`.]
+
+=[ 0.6.0 ]
+
+Released on 2026-12-19.
+
+==[ Breaking Changes ]
+
+- follow tomet v0.7.0 (vault.ctmt, the AST since v0.6.0)
+
+==[ Other ]
+
+- run the per-crate work with jobserver-pool
+- @strong[pages]: add pages.yml via catasto and fix upstream path arg
